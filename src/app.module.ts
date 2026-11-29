@@ -7,6 +7,7 @@ import { GamesModule } from './games/games.module';
 import { PlatformsModule } from './platforms/platforms.module';
 import { AuthModule } from './auth/auth.module';
 import { CatalogModule } from './catalog/catalog.module';
+import { SteamModule } from './steam/steam.module';
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { CatalogModule } from './catalog/catalog.module';
     GamesModule,
     PlatformsModule,
     CatalogModule,
+    SteamModule,
   ],
   controllers: [AppController],
   providers: [AppService],

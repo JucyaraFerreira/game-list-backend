@@ -41,9 +41,12 @@ SUPABASE_SERVICE_KEY=sua-secret-key-do-supabase
 SUPABASE_BUCKET=covers
 IGDB_CLIENT_ID=seu-client-id-da-twitch
 IGDB_CLIENT_SECRET=seu-client-secret-da-twitch
-STEAM_API_KEY=sua-chave-da-steam-opcional
+STEAM_API_KEY=sua-chave-da-steam-obrigatoria-para-vincular-e-sincronizar
+PUBLIC_API_URL=https://sua-api.exemplo.com
 ```
 
+- `STEAM_API_KEY`: obrigatória para vincular e sincronizar a Steam; só é opcional se você apenas importa conquistas da IGDB.
+- `PUBLIC_API_URL`: URL pública da API, com `https` e sem barra no final; usada como `return_to` do login da Steam.
 - Sem espaços ao redor do `=` e sem vírgula no final.
 - O arquivo deve se chamar exatamente `.env` (no Windows, confira que não virou `.env.txt`).
 - O `.env` está no `.gitignore`. **Nunca** commitar nem colar a string em chats, prints ou issues.
@@ -123,6 +126,12 @@ As rotas de jogos exigem autenticação. O proprietário é identificado pela se
 | GET | `/platforms` | Público | Lista as plataformas disponíveis. |
 | GET | `/catalog/games` | Sessão | Busca jogos do catálogo compartilhado (`?search=`, até 50). Com `search`, inclui jogos da IGDB ainda não importados (`id` nulo, com `igdbId`); se a IGDB falhar, devolve só o catálogo local. Use o `id` em `catalogGameId` ao criar um jogo. |
 | POST | `/catalog/games/:igdbId/import` | Sessão | Importa um jogo da IGDB (dados e capa) para o catálogo e devolve o jogo com seu `id`. As conquistas vêm da Steam, quando o jogo tem ID da Steam e `STEAM_API_KEY` está definida. Pode ser repetido sem duplicar; `502` se a IGDB falhar. |
+| POST | `/steam/link` | Sessão | Inicia o vínculo com a Steam e devolve `{ url }` do login da Steam para abrir no navegador. `503` se `PUBLIC_API_URL` não estiver configurada. |
+| GET | `/steam/callback` | Público | Retorno do login da Steam; responde `302` para `gamelist://steam?status=linked` ou `gamelist://steam?status=error&reason=<motivo>`. |
+| DELETE | `/steam/link` | Sessão | Desvincula a conta Steam; retorna `204`. |
+| GET | `/steam/status` | Sessão | Informa `linked`, `steamId`, `linkedAt` e `syncedAt`. |
+| POST | `/steam/sync` | Sessão | Importa a biblioteca da Steam para a do usuário (`imported`, `alreadyInLibrary`); pode ser repetido sem duplicar. `409` com `steam_not_linked` ou `steam_profile_private`; `502`/`503` se a Steam falhar. |
+| POST | `/games/:id/steam-sync` | Sessão | Desbloqueia as conquistas do jogo já obtidas na Steam (`total`, `unlocked`, `newlyUnlocked`); nunca bloqueia as marcadas à mão. `409` com `steam_not_linked` ou `steam_profile_private`; `502`/`503` se a Steam falhar. |
 | POST | `/games` | Sessão | Adiciona um jogo à biblioteca do usuário; retorna `201`. Com `catalogGameId`, título, desenvolvedora, gênero e capa vêm do catálogo; sem ele, o jogo é privado da conta e `title` é obrigatório. |
 | GET | `/games` | Sessão | Lista os jogos da biblioteca do usuário. |
 | GET | `/games/:id` | Sessão | Consulta um jogo da própria biblioteca. |

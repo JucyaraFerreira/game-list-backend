@@ -22,6 +22,9 @@ model User {
   username         String?           @unique
   password         String
   createdAt        DateTime          @default(now())
+  steamId          String?           @unique
+  steamLinkedAt    DateTime?
+  steamSyncedAt    DateTime?
   games            Game[]
   refreshTokens    RefreshToken[]
   userAchievements UserAchievement[]
@@ -84,6 +87,7 @@ model Game {
 model CatalogGame {
   id           String        @id @default(uuid())
   igdbId       Int?          @unique
+  steamAppId   Int?          @unique
   title        String        @unique
   developer    String?
   genre        String?

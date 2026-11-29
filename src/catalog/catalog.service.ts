@@ -40,11 +40,18 @@ export class CatalogService {
     for (let attempt = 0; ; attempt++) {
       try {
         return await this.prisma.$transaction(async (tx) => {
-          const claimable = (await tx.catalogGame.findUnique({ where: { igdbId } }))
+          // Ordem: igdbId; steamAppId (linha criada pela sincronização da Steam); título sem igdbId.
+          const byIgdb = await tx.catalogGame.findUnique({ where: { igdbId } });
+          const sameTitle = byIgdb ? null : await tx.catalogGame.findUnique({ where: { title: game.title } });
+          const bySteam = steamAppId ? await tx.catalogGame.findUnique({ where: { steamAppId } }) : null;
+          const claimable = byIgdb
+            ?? (bySteam && (bySteam.igdbId === null || bySteam.igdbId === igdbId) ? bySteam : null)
             ?? (await tx.catalogGame.findFirst({ where: { title: game.title, igdbId: null } }));
-          const taken = !claimable && (await tx.catalogGame.findUnique({ where: { title: game.title } }));
+          // steamAppId é único: se outra linha o tem, o jogo é gravado sem ele.
+          const steamFree = !bySteam || bySteam.id === claimable?.id;
+          const taken = !claimable && sameTitle;
           // Campos nulos da IGDB não apagam o que já temos.
-          const data = { igdbId, developer: game.developer ?? undefined, genre: game.genre ?? undefined, coverUrl: game.coverUrl ?? undefined };
+          const data = { igdbId, steamAppId: steamFree ? steamAppId ?? undefined : undefined, developer: game.developer ?? undefined, genre: game.genre ?? undefined, coverUrl: game.coverUrl ?? undefined };
           // O título de um jogo já existente nunca muda no update.
           const saved = claimable
             ? await tx.catalogGame.update({ where: { id: claimable.id }, data })

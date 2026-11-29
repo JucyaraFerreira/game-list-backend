@@ -45,9 +45,9 @@ describe('SteamService', () => {
 
   it('lê as conquistas e devolve vazio sem chave', async () => {
     jest.spyOn(globalThis, 'fetch').mockResolvedValue(
-      json({ game: { availableGameStats: { achievements: [{ displayName: 'Fuga', description: 'Escape' }, { displayName: ' ' }] } } }),
+      json({ game: { availableGameStats: { achievements: [{ name: 'ACH_1', displayName: 'Fuga', description: 'Escape' }, { displayName: ' ' }] } } }),
     );
-    expect(await new SteamService(config()).achievements(1)).toEqual([{ title: 'Fuga', description: 'Escape' }]);
+    expect(await new SteamService(config()).achievements(1)).toEqual([{ apiName: 'ACH_1', title: 'Fuga', description: 'Escape' }]);
     expect(await new SteamService(config({})).achievements(1)).toEqual([]);
   });
 });
@@ -72,7 +72,7 @@ describe('CatalogService', () => {
   it('reimportar atualiza pelo igdbId, sem apagar dados nem mudar o título, e não duplica conquistas', async () => {
     const tx = txWith();
     await service(tx).importFromIgdb(7);
-    expect(tx.catalogGame.update).toHaveBeenCalledWith({ where: { id: 'a' }, data: { igdbId: 7, developer: undefined, genre: 'Action', coverUrl: undefined } });
+    expect(tx.catalogGame.update).toHaveBeenCalledWith({ where: { id: 'a' }, data: { igdbId: 7, steamAppId: 10, developer: undefined, genre: 'Action', coverUrl: undefined } });
     expect(tx.achievement.createMany).toHaveBeenCalledWith(expect.objectContaining({ skipDuplicates: true }));
   });
 
