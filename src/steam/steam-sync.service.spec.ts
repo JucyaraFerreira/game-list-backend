@@ -1,5 +1,5 @@
 import { ConflictException } from '@nestjs/common';
-import { SteamProfilePrivateException } from '../catalog/steam.service';
+import { SteamProfilePrivateException } from './steam.service';
 import { SteamSyncService } from './steam-sync.service';
 
 // Prisma falso em memória: só o que o serviço usa. `calls` conta cada chamada ao Prisma (Review Focus 5).

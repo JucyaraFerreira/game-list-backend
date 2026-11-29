@@ -1,7 +1,7 @@
 import { BadGatewayException, ServiceUnavailableException } from '@nestjs/common';
 import { CatalogService } from './catalog.service';
 import { IgdbService } from './igdb.service';
-import { SteamService } from './steam.service';
+import { SteamService } from '../steam/steam.service';
 
 const json = (body: unknown, ok = true, status = 200) => ({ ok, status, json: async () => body }) as Response;
 const config = (values: Record<string, string> = { IGDB_CLIENT_ID: 'id', IGDB_CLIENT_SECRET: 'secret', STEAM_API_KEY: 'k' }) =>

@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '../generated/prisma/client';
 import { IgdbService } from './igdb.service';
-import { SteamService } from './steam.service';
+import { SteamService } from '../steam/steam.service';
 
 @Injectable()
 export class CatalogService {
