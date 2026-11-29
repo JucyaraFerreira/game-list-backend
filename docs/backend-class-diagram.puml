@@ -4,38 +4,32 @@ hide empty members
 skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
 
-package "NestJS — aplicação" {
+package "Aplicação — núcleo" {
   class AppModule <<module>>
-  class PrismaModule <<module>>
+}
+
+package "Prisma — acesso ao banco" {
+  class PrismaModule <<module, global>>
+  class PrismaService <<service>> {
+    +onModuleInit()
+    +onModuleDestroy()
+  }
+}
+
+package "Auth — contas e sessões" {
   class AuthModule <<module>>
-  class GamesModule <<module>>
-  class PlatformsModule <<module>>
 
   class AuthController <<controller>> {
     +register(dto: RegisterDto)
     +login(dto: LoginDto, request, response)
+    +refresh(dto: RefreshDto, request, response)
     +me(user: PublicUser, request)
-    +logout(request, response)
-  }
-
-  class GamesController <<controller>> {
-    +create(user, dto: CreateGameDto)
-    +findAll(user)
-    +findOne(user, id)
-    +update(user, id, dto: UpdateGameDto)
-    +remove(user, id)
-    +updateStatus(user, id, dto: UpdateStatusDto)
-    +toggleFavorite(user, id)
-    +updateRating(user, id, dto: UpdateRatingDto)
-  }
-
-  class PlatformsController <<controller>> {
-    +findAll()
+    +logout(dto: RefreshDto, request, response)
   }
 
   class AuthService <<service>> {
-    +register(dto: RegisterDto)
-    +login(dto: LoginDto)
+    +register(dto: RegisterDto): Promise~message~
+    +login(dto: LoginDto): Promise~AuthTokens~
   }
 
   class PasswordService <<service>> {
@@ -51,35 +45,15 @@ package "NestJS — aplicação" {
   }
 
   class SessionTransport <<service>> {
-    +loginTransport(request)
+    +loginTransport(request): bearer | cookie
     +readAccessToken(request)
     +readRefreshToken(request, bodyToken)
     +setCookies(response, tokens)
     +clearCookies(response)
   }
 
-  class SessionGuard <<guard>> {
+  class SessionGuard <<guard, global>> {
     +canActivate(context): Promise~boolean~
-  }
-
-  class GamesService <<service>> {
-    +create(userId, dto: CreateGameDto)
-    +findAll(userId)
-    +findOne(userId, id)
-    +update(userId, id, dto: UpdateGameDto)
-    +remove(userId, id)
-    +updateStatus(userId, id, dto: UpdateStatusDto)
-    +toggleFavorite(userId, id)
-    +updateRating(userId, id, dto: UpdateRatingDto)
-  }
-
-  class PlatformsService <<service>> {
-    +findAll()
-  }
-
-  class PrismaService <<service>> {
-    +onModuleInit()
-    +onModuleDestroy()
   }
 
   class RegisterDto <<DTO>> {
@@ -94,10 +68,9 @@ package "NestJS — aplicação" {
     +password: string
   }
 
-  class CreateGameDto <<DTO>>
-  class UpdateGameDto <<DTO>>
-  class UpdateStatusDto <<DTO>>
-  class UpdateRatingDto <<DTO>>
+  class RefreshDto <<DTO>> {
+    +refreshToken?: string
+  }
 
   class PublicUser <<type>> {
     +id: string
@@ -118,6 +91,181 @@ package "NestJS — aplicação" {
     +user: PublicUser
     +expiresAt: Date
   }
+
+}
+
+package "Games — biblioteca e conquistas" {
+  class GamesModule <<module>>
+
+  class GamesController <<controller>> {
+    +create(user, dto: CreateGameDto)
+    +findAll(user)
+    +findOne(user, id)
+    +update(user, id, dto: UpdateGameDto)
+    +remove(user, id)
+    +updateStatus(user, id, dto: UpdateStatusDto)
+    +setCover(user, id, file)
+    +toggleFavorite(user, id)
+    +updateRating(user, id, dto: UpdateRatingDto)
+  }
+
+  class GamesService <<service>> {
+    +create(userId, dto: CreateGameDto)
+    +findAll(userId)
+    +findOne(userId, id)
+    +update(userId, id, dto: UpdateGameDto)
+    +remove(userId, id)
+    +setCover(userId, id, file)
+    +updateStatus(userId, id, dto: UpdateStatusDto)
+    +toggleFavorite(userId, id)
+    +updateRating(userId, id, dto: UpdateRatingDto)
+  }
+
+  class AchievementsController <<controller>> {
+    +list(user, gameId)
+    +create(user, gameId, dto: CreateAchievementDto)
+    +progress(user, gameId)
+    +unlock(user, gameId, achievementId)
+    +lock(user, gameId, achievementId)
+  }
+
+  class AchievementsService <<service>> {
+    +list(userId, gameId)
+    +create(userId, gameId, dto: CreateAchievementDto)
+    +progress(userId, gameId)
+    +unlock(userId, gameId, achievementId)
+    +lock(userId, gameId, achievementId)
+  }
+
+  class CreateGameDto <<DTO>> {
+    +title?: string
+    +platformId: number
+    +catalogGameId?: string
+    +developer?: string | null
+    +genre?: string | null
+    +status?: GameStatus | null
+    +rating?: number | null
+    +coverUrl?: string | null
+  }
+
+  class UpdateGameDto <<DTO>> {
+    +title?: string
+    +platformId?: number
+    +developer?: string | null
+    +genre?: string | null
+    +coverUrl?: string | null
+  }
+
+  class UpdateStatusDto <<DTO>> {
+    +status: GameStatus | null
+  }
+
+  class UpdateRatingDto <<DTO>> {
+    +rating: number
+  }
+
+  class CreateAchievementDto <<DTO>> {
+    +title: string
+    +xp?: number
+  }
+
+}
+
+package "Platforms" {
+  class PlatformsModule <<module>>
+  class PlatformsController <<controller>> {
+    +findAll()
+  }
+  class PlatformsService <<service>> {
+    +findAll()
+  }
+}
+
+package "Storage — capas no Supabase" {
+  class StorageModule <<module>>
+  class StorageService <<service>> {
+    +upload(path, body, contentType): Promise~url~
+    +remove(publicUrl)
+  }
+}
+
+package "Catalog — catálogo compartilhado e IGDB" {
+  class CatalogModule <<module>>
+
+  class CatalogController <<controller>> {
+    +findAll(search?)
+    +import(igdbId)
+  }
+
+  class CatalogService <<service>> {
+    +findAll(search?)
+    +importFromIgdb(igdbId)
+  }
+
+  class IgdbService <<service>> {
+    +search(term): Promise~IgdbSearchItem[]~
+    +findOne(igdbId): Promise~IgdbGame~
+  }
+
+  class IgdbSearchItem <<type>> {
+    +igdbId: number
+    +title: string
+    +coverUrl: string | null
+    +genre: string | null
+  }
+
+  class IgdbGame <<type>> {
+    +developer: string | null
+    +steamAppId: number | null
+  }
+}
+
+package "Steam — vínculo e sincronização" {
+  class SteamModule <<module>>
+
+  class SteamController <<controller>> {
+    +link(user)
+    +callback(query, res)
+    +unlink(user)
+    +status(user)
+    +sync(user)
+    +syncGame(user, id)
+  }
+
+  class SteamLinkService <<service>> {
+    +startLink(userId): Promise~url~
+    +completeLink(query): Promise~linked | error~
+    +unlink(userId)
+    +status(userId)
+  }
+
+  class SteamSyncService <<service>> {
+    +syncLibrary(userId): Promise~imported, alreadyInLibrary~
+    +syncAchievements(userId, gameId): Promise~total, unlocked, newlyUnlocked~
+  }
+
+  class SteamService <<service>> {
+    +achievements(appId): Promise~SteamAchievement[]~
+    +ownedGames(steamId): Promise~SteamOwnedGame[]~
+    +playerAchievements(steamId, appId): Promise~SteamPlayerAchievement[]~
+  }
+
+  class SteamAchievement <<type>> {
+    +apiName: string
+    +title: string
+    +description: string | null
+  }
+
+  class SteamOwnedGame <<type>> {
+    +appId: number
+    +name: string
+  }
+
+  class SteamPlayerAchievement <<type>> {
+    +apiName: string
+    +achieved: boolean
+    +unlockedAt: Date | null
+  }
 }
 
 package "Prisma — banco de dados" {
@@ -135,6 +283,9 @@ package "Prisma — banco de dados" {
     +username: String? <<unique>>
     +password: String <<bcrypt hash>>
     +createdAt: DateTime
+    +steamId: String? <<unique>>
+    +steamLinkedAt: DateTime?
+    +steamSyncedAt: DateTime?
   }
 
   class RefreshToken <<model>> {
@@ -143,6 +294,21 @@ package "Prisma — banco de dados" {
     +tokenHash: String <<SHA-256, unique>>
     +createdAt: DateTime
     +expiresAt: DateTime
+  }
+
+  class Platform <<model>> {
+    +id: Int
+    +name: String <<unique>>
+  }
+
+  class CatalogGame <<model>> {
+    +id: String
+    +igdbId: Int? <<unique>>
+    +steamAppId: Int? <<unique>>
+    +title: String <<unique>>
+    +developer: String?
+    +genre: String?
+    +coverUrl: String?
   }
 
   class Game <<model>> {
@@ -158,36 +324,44 @@ package "Prisma — banco de dados" {
     +updatedAt: DateTime
     +userId: String
     +platformId: Int
+    +catalogGameId: String?
   }
 
-  class Platform <<model>> {
-    +id: Int
-    +name: String <<unique>>
+  class Achievement <<model>> {
+    +id: String
+    +catalogGameId: String?
+    +gameId: String?
+    +title: String
+    +description: String?
+    +xp: Int
+  }
+
+  class UserAchievement <<model>> {
+    +userId: String
+    +achievementId: String
+    +unlockedAt: DateTime
   }
 }
 
+' ---------- módulos ----------
 AppModule o-- PrismaModule
 AppModule o-- AuthModule
 AppModule o-- GamesModule
 AppModule o-- PlatformsModule
+AppModule o-- CatalogModule
+AppModule o-- SteamModule
 PrismaModule o-- PrismaService
 
-AuthModule o-- AuthController
-AuthModule o-- AuthService
-AuthModule o-- PasswordService
-AuthModule o-- SessionsService
-AuthModule o-- SessionTransport
-AuthModule o-- SessionGuard
-GamesModule o-- GamesController
-GamesModule o-- GamesService
-PlatformsModule o-- PlatformsController
-PlatformsModule o-- PlatformsService
+GamesModule ..> StorageModule : importa
+CatalogModule ..> SteamModule : importa
 
+' ---------- dependências entre classes ----------
 AuthController --> AuthService
 AuthController --> SessionsService
 AuthController --> SessionTransport
 AuthController ..> RegisterDto
 AuthController ..> LoginDto
+AuthController ..> RefreshDto
 AuthController ..> PublicUser
 AuthService --> PasswordService
 AuthService --> SessionsService
@@ -200,6 +374,7 @@ SessionsService --> PrismaService
 SessionsService ..> AuthTokens : issues JWT and refresh token
 SessionsService ..> ResolvedSession : verifies JWT
 SessionsService ..> PublicUser
+SessionsService ..> RefreshToken : rotates and revokes
 SessionTransport ..> AuthTokens : sends tokens by cookie or response
 SessionGuard --> SessionsService
 SessionGuard --> SessionTransport
@@ -211,15 +386,53 @@ GamesController ..> UpdateGameDto
 GamesController ..> UpdateStatusDto
 GamesController ..> UpdateRatingDto
 GamesService --> PrismaService
+GamesService --> StorageService
 GamesService ..> Game
 GamesService ..> Platform
+GamesService ..> CatalogGame : copies title, genre and cover
+AchievementsController --> AchievementsService
+AchievementsController ..> CreateAchievementDto
+AchievementsService --> PrismaService
+AchievementsService ..> Achievement
+AchievementsService ..> UserAchievement
 PlatformsController --> PlatformsService
 PlatformsService --> PrismaService
 PlatformsService ..> Platform
 
+CatalogController --> CatalogService
+CatalogService --> IgdbService
+CatalogService --> SteamService : conquistas do jogo
+CatalogService --> PrismaService
+CatalogService ..> CatalogGame : cria ou reivindica
+CatalogService ..> Achievement
+IgdbService ..> IgdbSearchItem
+IgdbService ..> IgdbGame
+IgdbGame --|> IgdbSearchItem
+
+SteamController --> SteamLinkService
+SteamController --> SteamSyncService
+SteamLinkService --> PrismaService
+SteamLinkService ..> User : steamId, steamLinkedAt
+SteamSyncService --> PrismaService
+SteamSyncService --> SteamService
+SteamSyncService ..> CatalogGame : importa jogos da Steam
+SteamSyncService ..> Game : cria na biblioteca (PC)
+SteamSyncService ..> Platform
+SteamSyncService ..> Achievement
+SteamSyncService ..> UserAchievement : desbloqueia, nunca remove
+SteamService ..> SteamAchievement
+SteamService ..> SteamOwnedGame
+SteamService ..> SteamPlayerAchievement
+
+' ---------- modelo de dados ----------
 User "1" -- "0..*" RefreshToken : owns
 User "1" -- "0..*" Game : owns
+User "1" -- "0..*" UserAchievement : unlocks
 Platform "1" -- "0..*" Game : used by
+CatalogGame "1" -- "0..*" Game : opcional (catalogGameId)
+CatalogGame "1" -- "0..*" Achievement : conquistas do catálogo
+Game "1" -- "0..*" Achievement : conquistas próprias
+Achievement "1" -- "0..*" UserAchievement : desbloqueios
 Game ..> GameStatus
 
 note right of RefreshToken
@@ -236,6 +449,41 @@ note right of User
   O campo password contém apenas
   o hash bcrypt (cost 12), nunca
   a senha em texto puro.
+  steamId só é gravado depois que
+  a Steam confirma a conta por OpenID.
+end note
+
+note right of CatalogGame
+  Uma linha por jogo, igual para todos os
+  usuários. Pode ter igdbId, steamAppId ou
+  os dois. É criada pela importação da IGDB
+  ou pela sincronização da Steam.
+end note
+
+note right of Game
+  Entrada da biblioteca de um usuário.
+  Com catalogGameId, título, gênero e capa
+  são copiados do catálogo; sem ele, o jogo
+  é manual e privado da conta. Não há
+  restrição única no banco: a unicidade por
+  usuário, título e plataforma é checada no
+  código, sob trava da linha do usuário.
+end note
+
+note right of Achievement
+  Exatamente um entre catalogGameId
+  (conquista do catálogo, vale para todos)
+  e gameId (conquista criada pelo usuário
+  em um jogo dele).
+end note
+
+note right of SessionGuard
+  Registrado como APP_GUARD: toda rota exige
+  sessão, exceto as marcadas com @Public()
+  (GET /, register, login, refresh, logout,
+  GET /platforms e GET /steam/callback).
+  As rotas de /auth e /steam usam também o
+  ThrottlerGuard (limite por IP).
 end note
 
 @enduml
